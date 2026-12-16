@@ -1,0 +1,498 @@
+{
+  "kg_stats": {
+    "num_entities": 89,
+    "num_relations": 22,
+    "num_triples": 153,
+    "num_few_shot_relations": 6,
+    "few_shot_relations": [
+      "mitigates_failure",
+      "calibrated_via",
+      "optimizes_search_space",
+      "contrastive_anchor_for",
+      "theoretical_guarantee",
+      "counterfactual_trap"
+    ],
+    "entity_type_distribution": {
+      "Paradigm": 6,
+      "Algorithm": 7,
+      "Model": 14,
+      "Mechanism": 12,
+      "FailureMode": 6,
+      "Task": 5,
+      "Dataset": 6,
+      "Metric": 5,
+      "Theory": 3,
+      "Researcher": 8,
+      "Institution": 5,
+      "Venue": 5,
+      "Location": 4,
+      "Framework": 3
+    },
+    "avg_degree": 3.44
+  },
+  "benchmark_stats": {
+    "total_questions": 48,
+    "train_split": 24,
+    "test_split": 24,
+    "few_shot_questions": 27,
+    "trap_questions": 31,
+    "hop_counts": {
+      "1-hop": 8,
+      "2-hop": 16,
+      "3-hop": 16,
+      "4-hop": 8
+    }
+  },
+  "ga_optimization": {
+    "best_weights": {
+      "w_g": 0.05,
+      "w_h": 0.15,
+      "w_sem": 1.4,
+      "w_cal": 0.7436,
+      "w_uct": 1.4032,
+      "w_deg": 0.0727,
+      "lambda_contrast": 0.1
+    },
+    "best_vector": [
+      0.05,
+      0.15,
+      1.4,
+      0.7436,
+      1.4032,
+      0.0727,
+      0.1
+    ],
+    "best_fitness": 0.7409,
+    "history_best": [
+      0.6615,
+      0.6619,
+      0.6864,
+      0.7137,
+      0.7137,
+      0.7151,
+      0.7158,
+      0.7399,
+      0.7399,
+      0.7399,
+      0.7409,
+      0.7409
+    ],
+    "history_mean": [
+      0.5256,
+      0.5845,
+      0.634,
+      0.673,
+      0.6904,
+      0.6986,
+      0.7107,
+      0.7131,
+      0.7117,
+      0.7192,
+      0.7149,
+      0.7224
+    ],
+    "generations": 12,
+    "population_size": 14
+  },
+  "experiments": [
+    {
+      "method_name": "BFS (Uninformed)",
+      "hits_at_1": 4.17,
+      "hits_at_3": 12.5,
+      "mrr": 9.17,
+      "path_f1": 4.17,
+      "hallucination_rate": 95.83,
+      "avg_faithfulness": 41.94,
+      "avg_nodes_expanded": 100.88,
+      "avg_latency_ms": 37.14,
+      "few_shot_hits_at_1": 7.41,
+      "trap_hallucination_rate": 96.77,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 50.42,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 102.88
+        },
+        "2-hop": {
+          "hits_at_1": 0.0,
+          "mrr": 2.29,
+          "hallucination_rate": 100.0,
+          "avg_nodes": 106.44
+        },
+        "3-hop": {
+          "hits_at_1": 0.0,
+          "mrr": 0.0,
+          "hallucination_rate": 100.0,
+          "avg_nodes": 97.81
+        },
+        "4-hop": {
+          "hits_at_1": 0.0,
+          "mrr": 0.0,
+          "hallucination_rate": 100.0,
+          "avg_nodes": 93.88
+        }
+      },
+      "group": "baseline"
+    },
+    {
+      "method_name": "A* Search (Classic)",
+      "hits_at_1": 33.33,
+      "hits_at_3": 81.25,
+      "mrr": 58.86,
+      "path_f1": 69.31,
+      "hallucination_rate": 66.67,
+      "avg_faithfulness": 82.05,
+      "avg_nodes_expanded": 87.71,
+      "avg_latency_ms": 88.65,
+      "few_shot_hits_at_1": 40.74,
+      "trap_hallucination_rate": 74.19,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 100.0,
+          "mrr": 100.0,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 96.88
+        },
+        "2-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 60.42,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 95.44
+        },
+        "3-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 53.54,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 82.75
+        },
+        "4-hop": {
+          "hits_at_1": 0.0,
+          "mrr": 25.22,
+          "hallucination_rate": 100.0,
+          "avg_nodes": 73.0
+        }
+      },
+      "group": "baseline"
+    },
+    {
+      "method_name": "MCTS (UCT)",
+      "hits_at_1": 31.25,
+      "hits_at_3": 47.92,
+      "mrr": 40.52,
+      "path_f1": 68.17,
+      "hallucination_rate": 68.75,
+      "avg_faithfulness": 74.16,
+      "avg_nodes_expanded": 49.92,
+      "avg_latency_ms": 52.94,
+      "few_shot_hits_at_1": 33.33,
+      "trap_hallucination_rate": 77.42,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 100.0,
+          "mrr": 100.0,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 47.62
+        },
+        "2-hop": {
+          "hits_at_1": 6.25,
+          "mrr": 21.88,
+          "hallucination_rate": 93.75,
+          "avg_nodes": 48.56
+        },
+        "3-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 28.12,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 50.19
+        },
+        "4-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 43.12,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 54.38
+        }
+      },
+      "group": "baseline"
+    },
+    {
+      "method_name": "Hybrid A*+MCTS (No GA/Cal/RAG)",
+      "hits_at_1": 33.33,
+      "hits_at_3": 81.25,
+      "mrr": 58.86,
+      "path_f1": 69.31,
+      "hallucination_rate": 66.67,
+      "avg_faithfulness": 82.05,
+      "avg_nodes_expanded": 123.71,
+      "avg_latency_ms": 91.11,
+      "few_shot_hits_at_1": 40.74,
+      "trap_hallucination_rate": 74.19,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 100.0,
+          "mrr": 100.0,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 135.62
+        },
+        "2-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 60.42,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 131.38
+        },
+        "3-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 53.54,
+          "hallucination_rate": 75.0,
+          "avg_nodes": 114.25
+        },
+        "4-hop": {
+          "hits_at_1": 0.0,
+          "mrr": 25.22,
+          "hallucination_rate": 100.0,
+          "avg_nodes": 115.38
+        }
+      },
+      "group": "baseline"
+    },
+    {
+      "method_name": "w/o Semantic Guidance",
+      "hits_at_1": 29.17,
+      "hits_at_3": 45.83,
+      "mrr": 38.09,
+      "path_f1": 47.19,
+      "hallucination_rate": 27.08,
+      "avg_faithfulness": 77.58,
+      "avg_nodes_expanded": 111.08,
+      "avg_latency_ms": 51.76,
+      "few_shot_hits_at_1": 22.22,
+      "trap_hallucination_rate": 29.03,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 37.5,
+          "mrr": 46.88,
+          "hallucination_rate": 25.0,
+          "avg_nodes": 114.75
+        },
+        "2-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 36.46,
+          "hallucination_rate": 31.25,
+          "avg_nodes": 116.12
+        },
+        "3-hop": {
+          "hits_at_1": 31.25,
+          "mrr": 37.5,
+          "hallucination_rate": 18.75,
+          "avg_nodes": 108.69
+        },
+        "4-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 33.75,
+          "hallucination_rate": 37.5,
+          "avg_nodes": 102.12
+        }
+      },
+      "group": "ablation"
+    },
+    {
+      "method_name": "w/o Few-Shot Calibration",
+      "hits_at_1": 56.25,
+      "hits_at_3": 85.42,
+      "mrr": 72.02,
+      "path_f1": 79.23,
+      "hallucination_rate": 4.17,
+      "avg_faithfulness": 89.13,
+      "avg_nodes_expanded": 107.62,
+      "avg_latency_ms": 22.38,
+      "few_shot_hits_at_1": 55.56,
+      "trap_hallucination_rate": 6.45,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 87.5,
+          "mrr": 89.58,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 113.75
+        },
+        "2-hop": {
+          "hits_at_1": 56.25,
+          "mrr": 72.98,
+          "hallucination_rate": 6.25,
+          "avg_nodes": 115.56
+        },
+        "3-hop": {
+          "hits_at_1": 56.25,
+          "mrr": 74.48,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 102.0
+        },
+        "4-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 47.62,
+          "hallucination_rate": 12.5,
+          "avg_nodes": 96.88
+        }
+      },
+      "group": "ablation"
+    },
+    {
+      "method_name": "w/o Contrastive RAG",
+      "hits_at_1": 62.5,
+      "hits_at_3": 100.0,
+      "mrr": 80.56,
+      "path_f1": 82.29,
+      "hallucination_rate": 37.5,
+      "avg_faithfulness": 80.73,
+      "avg_nodes_expanded": 108.04,
+      "avg_latency_ms": 28.46,
+      "few_shot_hits_at_1": 70.37,
+      "trap_hallucination_rate": 41.94,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 100.0,
+          "mrr": 100.0,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 118.0
+        },
+        "2-hop": {
+          "hits_at_1": 50.0,
+          "mrr": 73.96,
+          "hallucination_rate": 50.0,
+          "avg_nodes": 114.5
+        },
+        "3-hop": {
+          "hits_at_1": 62.5,
+          "mrr": 80.21,
+          "hallucination_rate": 37.5,
+          "avg_nodes": 101.06
+        },
+        "4-hop": {
+          "hits_at_1": 50.0,
+          "mrr": 75.0,
+          "hallucination_rate": 50.0,
+          "avg_nodes": 99.12
+        }
+      },
+      "group": "ablation"
+    },
+    {
+      "method_name": "w/o GA Optimization",
+      "hits_at_1": 39.58,
+      "hits_at_3": 81.25,
+      "mrr": 62.43,
+      "path_f1": 71.68,
+      "hallucination_rate": 6.25,
+      "avg_faithfulness": 90.01,
+      "avg_nodes_expanded": 120.88,
+      "avg_latency_ms": 33.49,
+      "few_shot_hits_at_1": 44.44,
+      "trap_hallucination_rate": 9.68,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 87.5,
+          "mrr": 89.06,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 127.88
+        },
+        "2-hop": {
+          "hits_at_1": 50.0,
+          "mrr": 70.31,
+          "hallucination_rate": 6.25,
+          "avg_nodes": 128.56
+        },
+        "3-hop": {
+          "hits_at_1": 25.0,
+          "mrr": 56.62,
+          "hallucination_rate": 6.25,
+          "avg_nodes": 112.19
+        },
+        "4-hop": {
+          "hits_at_1": 0.0,
+          "mrr": 31.67,
+          "hallucination_rate": 12.5,
+          "avg_nodes": 115.88
+        }
+      },
+      "group": "ablation"
+    },
+    {
+      "method_name": "HybridKG-Reasoner (Full)",
+      "hits_at_1": 68.75,
+      "hits_at_3": 89.58,
+      "mrr": 80.85,
+      "path_f1": 83.39,
+      "hallucination_rate": 4.17,
+      "avg_faithfulness": 90.15,
+      "avg_nodes_expanded": 108.04,
+      "avg_latency_ms": 84.54,
+      "few_shot_hits_at_1": 70.37,
+      "trap_hallucination_rate": 6.45,
+      "hop_breakdown": {
+        "1-hop": {
+          "hits_at_1": 87.5,
+          "mrr": 91.67,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 118.0
+        },
+        "2-hop": {
+          "hits_at_1": 68.75,
+          "mrr": 80.58,
+          "hallucination_rate": 6.25,
+          "avg_nodes": 114.5
+        },
+        "3-hop": {
+          "hits_at_1": 75.0,
+          "mrr": 85.94,
+          "hallucination_rate": 0.0,
+          "avg_nodes": 101.06
+        },
+        "4-hop": {
+          "hits_at_1": 37.5,
+          "mrr": 60.42,
+          "hallucination_rate": 12.5,
+          "avg_nodes": 99.12
+        }
+      },
+      "group": "proposed"
+    }
+  ],
+  "held_out_test_full": {
+    "method_name": "HybridKG-Reasoner (Full) [Held-out Test]",
+    "hits_at_1": 70.83,
+    "hits_at_3": 91.67,
+    "mrr": 83.33,
+    "path_f1": 83.43,
+    "hallucination_rate": 4.17,
+    "avg_faithfulness": 88.85,
+    "avg_nodes_expanded": 108.21,
+    "avg_latency_ms": 22.92,
+    "few_shot_hits_at_1": 78.57,
+    "trap_hallucination_rate": 6.25,
+    "hop_breakdown": {
+      "1-hop": {
+        "hits_at_1": 100.0,
+        "mrr": 100.0,
+        "hallucination_rate": 0.0,
+        "avg_nodes": 118.5
+      },
+      "2-hop": {
+        "hits_at_1": 87.5,
+        "mrr": 90.62,
+        "hallucination_rate": 0.0,
+        "avg_nodes": 106.0
+      },
+      "3-hop": {
+        "hits_at_1": 62.5,
+        "mrr": 78.12,
+        "hallucination_rate": 0.0,
+        "avg_nodes": 106.5
+      },
+      "4-hop": {
+        "hits_at_1": 25.0,
+        "mrr": 62.5,
+        "hallucination_rate": 25.0,
+        "avg_nodes": 105.75
+      }
+    }
+  }
+}

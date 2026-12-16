@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HybridKG-Reasoner | 知识图谱多跳混合推理与抗幻觉演示平台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    header {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .pill strong { color: var(--cyan); }
+    .container { max-width: 1480px; margin: 0 auto; padding: 18px 24px 40px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #2563eb, #0891b2);
+      color: #fff;
+      border-color: transparent;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 340px 1fr 410px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1200px) { .grid-main { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .card h2 {
+      font-size: 0.98rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #f8fafc;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+      padding-bottom: 8px;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+    select, textarea, input[type="text"] {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 68px; }
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; }
+    .btn-secondary { background: var(--panel-2); color: #e2e8f0; border: 1px solid var(--border); }
+    .graph-box {
+      position: relative;
+      height: 510px;
+      background: radial-gradient(circle at center, #0f172a 0%, #070b14 100%);
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    #kgSvg { width: 100%; height: 100%; display: block; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .answer-hero {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .answer-hero .title { font-size: 1.15rem; font-weight: 700; color: #34d399; }
+    .risk-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .risk-LOW { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .risk-MEDIUM { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .risk-HIGH { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+    .metrics-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .mini-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .mini-box .val { font-size: 1.05rem; font-weight: 700; color: var(--cyan); }
+    .mini-box .lbl { font-size: 0.72rem; color: var(--muted); }
+    .step-card {
+      background: #0f172a;
+      border-left: 3px solid var(--green);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 0.8rem;
+    }
+    .step-card.neg { border-left-color: var(--red); opacity: 0.88; }
+    .tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      margin-left: 4px;
+      background: rgba(139, 92, 246, 0.22);
+      color: #c4b5fd;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; background: #0f172a; }
+    tr.highlight td { background: rgba(37, 99, 235, 0.16); font-weight: 600; color: #93c5fd; }
+    .hidden { display: none; }
+    .fig-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media (max-width: 960px) { .fig-grid { grid-template-columns: 1fr; } }
+    .fig-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .fig-card img { max-width: 100%; height: auto; border-radius: 6px; }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--cyan);
+      color: #f8fafc;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      max-width: 240px;
+      display: none;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>HybridKG-Reasoner · 知识图谱多跳混合推理与抗幻觉系统</h1>
+      <p>经典启发式搜索 (A* / MCTS) + 遗传算法优化 (GA) + 大模型语义引导 + 小样本特征校准 + 对比式检索增强</p>
+    </div>
+    <div class="badge-row" id="kpiBadges">
+      <span class="pill">加载知识图谱中...</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('interactive', this)">🔍 交互式多跳推理演示</button>
+      <button class="tab-btn" onclick="switchTab('benchmark', this)">📊 对比实验与消融看板</button>
+    </div>
+
+    <!-- TAB 1: Interactive Multi-Hop Reasoning -->
+    <div id="tab-interactive">
+      <div class="grid-main">
+        <!-- Left Control Panel -->
+        <div class="card">
+          <h2>推理任务配置</h2>
+          <label for="presetSelect">选择基准测试题（含 1~4 跳 / 小样本关系 / 幻觉陷阱）</label>
+          <select id="presetSelect" onchange="onSelectPreset()"></select>
+
+          <label for="questionInput">自然语言多跳问题</label>
+          <textarea id="questionInput"></textarea>
+
+          <label for="sourceSelect">起始锚点实体（可选，默认自动实体链接）</label>
+          <select id="sourceSelect"></select>
+
+          <label for="modeSelect">路径搜索算法</label>
+          <select id="modeSelect">
+            <option value="hybrid" selected>Hybrid A* + MCTS (本文混合搜索)</option>
+            <option value="astar">A* Search (经典启发式搜索)</option>
+            <option value="mcts">MCTS (蒙特卡洛树 UCT 搜索)</option>
+            <option value="bfs">BFS (无启发式广度优先基线)</option>
+          </select>
+
+          <label>核心模块消融开关（实时对比验证）</label>
+          <div class="toggle-grid">
+            <label class="toggle-item"><input type="checkbox" id="chkGA" checked /> 遗传算法权重 (GA)</label>
+            <label class="toggle-item"><input type="checkbox" id="chkSem" checked /> 大模型语义引导</label>
+            <label class="toggle-item"><input type="checkbox" id="chkCal" checked /> 小样本特征校准</label>
+            <label class="toggle-item"><input type="checkbox" id="chkRag" checked /> 对比检索抗幻觉</label>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runReason()">🚀 执行多跳推理</button>
+            <button class="btn btn-secondary" onclick="runCompare()">⚖️ 四模型对比</button>
+          </div>
+
+          <div style="margin-top: 14px; font-size: 0.78rem; color: var(--muted);" id="goldHint"></div>
+        </div>
+
+        <!-- Center SVG Knowledge Graph Visualizer -->
+        <div class="card">
+          <h2>
+            <span>知识图谱子图与多跳推理路径可视化</span>
+            <span id="graphMeta" style="font-size: 0.76rem; color: var(--muted);"></span>
+          </h2>
+          <div class="graph-box">
+            <svg id="kgSvg" viewBox="0 0 760 510"></svg>
+            <div class="tooltip" id="nodeTooltip"></div>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:#3b82f6"></i> 起始实体 (Source)</span>
+            <span><i class="dot" style="background:#10b981"></i> 最优证据路径 & 答案 (Grounded)</span>
+            <span><i class="dot" style="background:#ef4444"></i> 被抑制的幻觉/干扰路径 (Hard Neg)</span>
+            <span><i class="dot" style="background:#64748b"></i> 邻域背景实体</span>
+          </div>
+
+          <!-- Side-by-side comparison box -->
+          <div id="compareSection" class="hidden" style="margin-top: 14px;">
+            <h2 style="margin-top: 6px;">四模型实时横向对比</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>预测答案</th>
+                  <th>忠实度</th>
+                  <th>幻觉风险</th>
+                  <th>扩展节点</th>
+                </tr>
+              </thead>
+              <tbody id="compareTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Evidence & Anti-Hallucination Panel -->
+        <div class="card">
+          <h2>
+            <span>推理结论与幻觉抑制核验</span>
+            <span id="riskBadge" class="risk-badge risk-LOW">待推理</span>
+          </h2>
+          <div class="answer-hero">
+            <div style="font-size:0.75rem; color:#94a3b8;">最终锚定答案实体</div>
+            <div class="title" id="answerTitle">—</div>
+            <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;" id="answerText">点击“执行多跳推理”查看完整可解释证据链。</div>
+          </div>
+
+          <div class="metrics-mini">
+            <div class="mini-box">
+              <div class="val" id="mFaith">—</div>
+              <div class="lbl">路径忠实度</div>
+            </div>
+            <div class="mini-box">
+              <div class="val" id="mNodes">—</div>
+              <div class="lbl">扩展节点数</div>
+            </div>
+            <div class="mini-box">
+              <div class="val" id="mLatency">—</div>
+              <div class="lbl">推理耗时 (ms)</div>
+            </div>
+          </div>
+
+          <label>✅ 支撑证据链（逐步打分与小样本校准）</label>
+          <div id="evidenceSteps"></div>
+
+          <label style="margin-top: 12px;">🛡️ 对比式检索识别并抑制的难负样本干扰路径</label>
+          <div id="hardNegSteps"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Benchmarks & Ablations -->
+    <div id="tab-benchmark" class="hidden">
+      <div class="card">
+        <h2>AI-SciKG-Bench (48题 · 1~4跳) 全量对比与消融实验结果</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>模型 / 消融配置</th>
+                <th>Hits@1 (%)</th>
+                <th>Hits@3 (%)</th>
+                <th>MRR (%)</th>
+                <th>Path F1 (%)</th>
+                <th>小样本 Hits@1 (%)</th>
+                <th>幻觉率 HR (%) ↓</th>
+                <th>平均扩展节点</th>
+              </tr>
+            </thead>
+            <tbody id="benchTbody">
+              <tr><td colspan="8" style="text-align:center;color:#94a3b8;">加载实验数据中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="fig-grid">
+          <div class="fig-card"><img src="/figures/fig1_main_comparison.png" alt="主对比实验" /></div>
+          <div class="fig-card"><img src="/figures/fig2_ablation_study.png" alt="消融实验" /></div>
+          <div class="fig-card"><img src="/figures/fig3_multihop_analysis.png" alt="多跳深度分析" /></div>
+          <div class="fig-card"><img src="/figures/fig4_ga_convergence.png" alt="遗传算法收敛曲线" /></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allQuestions = [];
+    let allEntities = [];
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-interactive').classList.toggle('hidden', tab !== 'interactive');
+      document.getElementById('tab-benchmark').classList.toggle('hidden', tab !== 'benchmark');
+    }
+
+    async function init() {
+      const [statsRes, qsRes, entRes, benchRes] = await Promise.all([
+        fetch('/api/kg/stats'),
+        fetch('/api/questions'),
+        fetch('/api/kg/entities'),
+        fetch('/api/benchmark/results').catch(() => null),
+      ]);
+      const stats = await statsRes.json();
+      allQuestions = await qsRes.json();
+      allEntities = await entRes.json();
+
+      document.getElementById('kpiBadges').innerHTML = `
+        <span class="pill">实体 <strong>${stats.num_entities}</strong></span>
+        <span class="pill">关系 <strong>${stats.num_relations}</strong> (小样本 <strong>${stats.num_few_shot_relations}</strong>)</span>
+        <span class="pill">三元组 <strong>${stats.num_triples}</strong></span>
+        <span class="pill">评测集 <strong>${allQuestions.length}</strong> 题</span>
+      `;
+
+      const pSel = document.getElementById('presetSelect');
+      allQuestions.forEach((q, idx) => {
+        const tags = `[${q.num_hops}跳${q.involves_few_shot ? '·小样本' : ''}${q.has_hallucination_trap ? '·防幻觉' : ''}]`;
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${q.qid} ${tags} ${q.question.slice(0, 28)}...`;
+        pSel.appendChild(opt);
+      });
+      // Default to a rich 3-hop or 4-hop question (Q41: BFS -> Combinatorial Explosion -> A* -> Hart & Nilsson -> SRI)
+      pSel.value = 40;
+
+      const sSel = document.getElementById('sourceSelect');
+      const autoOpt = document.createElement('option');
+      autoOpt.value = '';
+      autoOpt.textContent = '（自动从问题识别起始实体）';
+      sSel.appendChild(autoOpt);
+      allEntities.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = `${e.name} (${e.type})`;
+        sSel.appendChild(opt);
+      });
+
+      onSelectPreset();
+
+      if (benchRes && benchRes.ok) {
+        const bench = await benchRes.json();
+        renderBenchTable(bench.experiments || []);
+      }
+      await runReason();
+    }
+
+    function onSelectPreset() {
+      const q = allQuestions[document.getElementById('presetSelect').value];
+      if (!q) return;
+      document.getElementById('questionInput').value = q.question;
+      document.getElementById('sourceSelect').value = q.source_entity;
+      document.getElementById('goldHint').innerHTML =
+        `<strong>参考标准答案：</strong>${q.target_name}（${q.num_hops} 跳）<br/><span>${q.explanation}</span>`;
+    }
+
+    async function runReason() {
+      const payload = {
+        question: document.getElementById('questionInput').value.trim(),
+        source_entity: document.getElementById('sourceSelect').value || null,
+        search_mode: document.getElementById('modeSelect').value,
+        use_ga_weights: document.getElementById('chkGA').checked,
+        use_semantic_guidance: document.getElementById('chkSem').checked,
+        use_feature_calibration: document.getElementById('chkCal').checked,
+        use_contrastive_rag: document.getElementById('chkRag').checked,
+        max_hops: 4,
+      };
+      const res = await fetch('/api/reason', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      renderReasoningResult(data);
+    }
+
+    async function runCompare() {
+      const payload = {
+        question: document.getElementById('questionInput').value.trim(),
+        source_entity: document.getElementById('sourceSelect').value || null,
+        max_hops: 4,
+      };
+      const res = await fetch('/api/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      const sec = document.getElementById('compareSection');
+      sec.classList.remove('hidden');
+      const tbody = document.getElementById('compareTbody');
+      tbody.innerHTML = data.comparisons.map((r, i) => `
+        <tr class="${i === data.comparisons.length - 1 ? 'highlight' : ''}">
+          <td>${r.method}</td>
+          <td>${r.answer_name}<div style="font-size:0.72rem;color:#94a3b8;">${r.path_preview}</div></td>
+          <td>${(r.faithfulness * 100).toFixed(1)}%</td>
+          <td><span class="risk-badge risk-${r.hallucination_risk}">${r.hallucination_risk}</span></td>
+          <td>${r.nodes_expanded}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderReasoningResult(data) {
+      const ans = data.answer;
+      document.getElementById('answerTitle').textContent = `${ans.entity_name} (${ans.entity_type})`;
+      document.getElementById('answerText').textContent = ans.generated_answer;
+      const rb = document.getElementById('riskBadge');
+      rb.className = `risk-badge risk-${ans.hallucination_risk}`;
+      rb.textContent = `幻觉风险: ${ans.hallucination_risk}`;
+
+      document.getElementById('mFaith').textContent = `${(ans.faithfulness_score * 100).toFixed(1)}%`;
+      document.getElementById('mNodes').textContent = data.nodes_expanded;
+      document.getElementById('mLatency').textContent = data.latency_ms.toFixed(1);
+      document.getElementById('graphMeta').textContent = `${data.algorithm} · 子图 ${data.subgraph.nodes.length} 节点 / ${data.subgraph.edges.length} 边`;
+
+      const topCand = data.ranked_candidates[0];
+      const evBox = document.getElementById('evidenceSteps');
+      if (topCand && topCand.steps.length) {
+        evBox.innerHTML = topCand.steps.map((s, idx) => `
+          <div class="step-card">
+            <div><strong>Hop ${idx + 1}:</strong> ${s.head_name} ──[${s.relation}]──▶ <strong>${s.tail_name}</strong>
+              ${s.is_few_shot ? '<span class="tag">小样本已校准</span>' : ''}
+            </div>
+            <div style="font-size:0.73rem;color:#94a3b8;margin-top:3px;">
+              语义分: ${s.semantic_score.toFixed(2)} · 校准分: ${s.calibration_score.toFixed(2)} · 边置信度: ${s.confidence.toFixed(2)}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        evBox.innerHTML = '<div class="step-card neg">未找到有效证据路径</div>';
+      }
+
+      const negBox = document.getElementById('hardNegSteps');
+      if (data.hard_negatives && data.hard_negatives.length) {
+        negBox.innerHTML = data.hard_negatives.slice(0, 2).map(n => `
+          <div class="step-card neg">
+            <div><strong>干扰终点:</strong> ${n.target_name} (${n.num_hops}跳)</div>
+            <div style="font-size:0.73rem;color:#fca5a5;margin-top:2px;">
+              路径: ${n.entity_names.join(' → ')} · 忠实度: ${(n.faithfulness * 100).toFixed(0)}% (已降权抑制)
+            </div>
+          </div>
+        `).join('');
+      } else {
+        negBox.innerHTML = '<div style="font-size:0.78rem;color:#64748b;">当前查询未触发高危干扰捷径。</div>';
+      }
+
+      drawSubgraph(data);
+    }
+
+    function drawSubgraph(data) {
+      const svg = document.getElementById('kgSvg');
+      const W = 760, H = 510;
+      const nodes = data.subgraph.nodes || [];
+      const edges = data.subgraph.edges || [];
+      const topCand = data.ranked_candidates[0];
+      const winNodes = new Set(topCand ? topCand.entities : [data.source_entity]);
+      const winEdgeKeys = new Set();
+      if (topCand) {
+        topCand.steps.forEach(s => {
+          winEdgeKeys.add(`${s.head}|${s.tail}`);
+          winEdgeKeys.add(`${s.tail}|${s.head}`);
+        });
+      }
+      const negEdgeKeys = new Set();
+      const negNodes = new Set();
+      (data.hard_negatives || []).slice(0, 2).forEach(n => {
+        n.entities.forEach(id => { if (!winNodes.has(id)) negNodes.add(id); });
+        n.steps.forEach(s => {
+          const k1 = `${s.head}|${s.tail}`, k2 = `${s.tail}|${s.head}`;
+          if (!winEdgeKeys.has(k1)) { negEdgeKeys.add(k1); negEdgeKeys.add(k2); }
+        });
+      });
+
+      // Deterministic layered + radial layout: put winning path neatly across the horizontal center
+      const pos = {};
+      const winList = topCand ? topCand.entities : [data.source_entity];
+      const stepX = winList.length > 1 ? (W - 180) / (winList.length - 1) : 0;
+      winList.forEach((id, i) => {
+        pos[id] = { x: 90 + i * stepX, y: H / 2 - (i % 2 === 0 ? 18 : -18) };
+      });
+
+      const others = nodes.filter(n => !pos[n.id]);
+      others.forEach((n, idx) => {
+        const ring = negNodes.has(n.id) ? 145 : 210;
+        const angle = (2 * Math.PI * idx) / Math.max(others.length, 1) - Math.PI / 2;
+        pos[n.id] = {
+          x: Math.max(55, Math.min(W - 55, W / 2 + Math.cos(angle) * (ring * 1.45))),
+          y: Math.max(40, Math.min(H - 40, H / 2 + Math.sin(angle) * ring)),
+        };
+      });
+
+      let html = `
+        <defs>
+          <marker id="arrWin" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/>
+          </marker>
+          <marker id="arrNeg" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/>
+          </marker>
+        </defs>
+      `;
+
+      // Draw background edges first, then neg, then winning
+      edges.forEach(e => {
+        const p1 = pos[e.source], p2 = pos[e.target];
+        if (!p1 || !p2) return;
+        const key = `${e.source}|${e.target}`;
+        if (winEdgeKeys.has(key) || negEdgeKeys.has(key)) return;
+        html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#334155" stroke-width="1" opacity="0.45" />`;
+      });
+
+      edges.forEach(e => {
+        const p1 = pos[e.source], p2 = pos[e.target];
+        if (!p1 || !p2) return;
+        const key = `${e.source}|${e.target}`;
+        if (!negEdgeKeys.has(key)) return;
+        html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4" opacity="0.85" marker-end="url(#arrNeg)" />`;
+      });
+
+      if (topCand) {
+        topCand.steps.forEach((s, i) => {
+          const p1 = pos[s.head], p2 = pos[s.tail];
+          if (!p1 || !p2) return;
+          const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2 - 8;
+          html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#10b981" stroke-width="3.2" marker-end="url(#arrWin)" />`;
+          html += `<rect x="${mx - 48}" y="${my - 10}" width="96" height="17" rx="4" fill="#064e3b" opacity="0.92"/>`;
+          html += `<text x="${mx}" y="${my + 2}" text-anchor="middle" fill="#a7f3d0" font-size="9.5" font-weight="600">${s.relation}</text>`;
+        });
+      }
+
+      nodes.forEach(n => {
+        const p = pos[n.id];
+        if (!p) return;
+        let fill = '#475569', r = 10, stroke = '#94a3b8';
+        if (n.id === data.source_entity) { fill = '#2563eb'; r = 15; stroke = '#93c5fd'; }
+        else if (topCand && n.id === topCand.target_id) { fill = '#10b981'; r = 16; stroke = '#a7f3d0'; }
+        else if (winNodes.has(n.id)) { fill = '#0891b2'; r = 13; stroke = '#67e8f9'; }
+        else if (negNodes.has(n.id)) { fill = '#991b1b'; r = 11; stroke = '#fca5a5'; }
+
+        const safeDesc = (n.description || '').replace(/"/g, '&quot;');
+        html += `
+          <g class="kg-node" data-name="${n.name}" data-type="${n.type}" data-desc="${safeDesc}" style="cursor:pointer">
+            <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+            <text x="${p.x}" y="${p.y + r + 13}" text-anchor="middle" fill="${winNodes.has(n.id) ? '#f8fafc' : '#94a3b8'}" font-size="${winNodes.has(n.id) ? 11 : 9.5}" font-weight="${winNodes.has(n.id) ? '700' : '400'}">${n.name}</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = html;
+      const tip = document.getElementById('nodeTooltip');
+      svg.querySelectorAll('.kg-node').forEach(g => {
+        g.addEventListener('mouseenter', e => {
+          tip.innerHTML = `<strong>${g.dataset.name}</strong> <span style="color:#38bdf8">[${g.dataset.type}]</span><br/>${g.dataset.desc}`;
+          tip.style.display = 'block';
+        });
+        g.addEventListener('mousemove', e => {
+          const rect = svg.getBoundingClientRect();
+          tip.style.left = `${e.clientX - rect.left + 12}px`;
+          tip.style.top = `${e.clientY - rect.top + 12}px`;
+        });
+        g.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      });
+    }
+
+    function renderBenchTable(exps) {
+      const tbody = document.getElementById('benchTbody');
+      tbody.innerHTML = exps.map(r => `
+        <tr class="${r.group === 'proposed' ? 'highlight' : ''}">
+          <td>${r.method_name}</td>
+          <td>${r.hits_at_1.toFixed(2)}</td>
+          <td>${r.hits_at_3.toFixed(2)}</td>
+          <td>${r.mrr.toFixed(2)}</td>
+          <td>${r.path_f1.toFixed(2)}</td>
+          <td>${r.few_shot_hits_at_1.toFixed(2)}</td>
+          <td>${r.hallucination_rate.toFixed(2)}</td>
+          <td>${r.avg_nodes_expanded.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>
